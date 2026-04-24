@@ -70,6 +70,11 @@ vi.mock("../src/components/wallet/WalletCardPreviewModal", () => ({
 
 import PublicInvestorProfilePage from "../src/pages/investor/PublicInvestorProfile";
 
+const routerFuture = {
+  v7_startTransition: true,
+  v7_relativeSplatPath: true,
+} as const;
+
 describe("PublicInvestorProfilePage", () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -82,7 +87,7 @@ describe("PublicInvestorProfilePage", () => {
           { theme },
           React.createElement(
             MemoryRouter,
-            { initialEntries: [`/investor/${slug}`] },
+            { initialEntries: [`/investor/${slug}`], future: routerFuture },
             React.createElement(
               Routes,
               null,

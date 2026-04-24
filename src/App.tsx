@@ -80,6 +80,10 @@ import HushhHackathonPage from './pages/hushh-hackathon/ui';
 import MetricsPage from './pages/metrics';
 
 const KaiIndiaApp = React.lazy(() => import('./kai-india/pages'));
+const ROUTER_FUTURE_FLAGS = {
+  v7_startTransition: true,
+  v7_relativeSplatPath: true,
+} as const;
 
 // Content wrapper component that applies conditional margin
 const ContentWrapper = ({ children }: { children: ReactNode }) => {
@@ -393,7 +397,7 @@ function App() {
   return (
     <ChakraProvider theme={theme}>
       <AuthSessionProvider>
-        <Router>
+        <Router future={ROUTER_FUTURE_FLAGS}>
           <GoogleAnalyticsRouteTracker />
           <ScrollToTop />
           <OnboardingShellAutoPadding />

@@ -52,6 +52,11 @@ import AuthRequiredRoute from "../src/components/AuthRequiredRoute";
 import HushhTechFooter from "../src/components/hushh-tech-footer/HushhTechFooter";
 import HushhTechNavDrawer from "../src/components/hushh-tech-nav-drawer/HushhTechNavDrawer";
 
+const routerFuture = {
+  v7_startTransition: true,
+  v7_relativeSplatPath: true,
+} as const;
+
 function AuthHarness() {
   const {
     status,
@@ -303,7 +308,7 @@ describe("HushhTechNavDrawer auth gating", () => {
         renderWithProvider(
           React.createElement(
             MemoryRouter,
-            null,
+            { future: routerFuture },
             React.createElement(HushhTechNavDrawer, {
               isOpen: true,
               onClose: vi.fn(),
@@ -336,7 +341,7 @@ describe("HushhTechNavDrawer auth gating", () => {
         renderWithProvider(
           React.createElement(
             MemoryRouter,
-            null,
+            { future: routerFuture },
             React.createElement(HushhTechNavDrawer, {
               isOpen: true,
               onClose: vi.fn(),
@@ -410,7 +415,7 @@ describe("auth-aware guest routing", () => {
         renderWithProvider(
           React.createElement(
             MemoryRouter,
-            { initialEntries: ["/"] },
+            { initialEntries: ["/"], future: routerFuture },
             React.createElement(
               React.Fragment,
               null,
@@ -456,7 +461,7 @@ describe("auth-aware guest routing", () => {
         renderWithProvider(
           React.createElement(
             MemoryRouter,
-            { initialEntries: ["/profile"] },
+            { initialEntries: ["/profile"], future: routerFuture },
             React.createElement(
               Routes,
               null,
@@ -499,7 +504,7 @@ describe("auth-aware guest routing", () => {
         renderWithProvider(
           React.createElement(
             MemoryRouter,
-            { initialEntries: ["/delete-account"] },
+            { initialEntries: ["/delete-account"], future: routerFuture },
             React.createElement(
               Routes,
               null,

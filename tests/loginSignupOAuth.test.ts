@@ -48,6 +48,11 @@ vi.mock("../src/components/images/Hushhogo.png", () => ({
 import LoginPage from "../src/pages/login/ui";
 import SignupPage from "../src/pages/signup/ui";
 
+const routerFuture = {
+  v7_startTransition: true,
+  v7_relativeSplatPath: true,
+} as const;
+
 describe("login/signup OAuth UI", () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -90,7 +95,7 @@ describe("login/signup OAuth UI", () => {
       root.render(
         React.createElement(
           MemoryRouter,
-          null,
+          { future: routerFuture },
           React.createElement(LoginPage)
         )
       );
@@ -121,7 +126,7 @@ describe("login/signup OAuth UI", () => {
       root.render(
         React.createElement(
           MemoryRouter,
-          null,
+          { future: routerFuture },
           React.createElement(LoginPage)
         )
       );
@@ -147,7 +152,7 @@ describe("login/signup OAuth UI", () => {
       root.render(
         React.createElement(
           MemoryRouter,
-          null,
+          { future: routerFuture },
           React.createElement(LoginPage)
         )
       );
@@ -177,7 +182,7 @@ describe("login/signup OAuth UI", () => {
       root.render(
         React.createElement(
           MemoryRouter,
-          null,
+          { future: routerFuture },
           React.createElement(SignupPage)
         )
       );

@@ -32,6 +32,11 @@ vi.mock("../src/services/onboarding/progress", () => ({
 
 import ProtectedRoute from "../src/components/ProtectedRoute";
 
+const routerFuture = {
+  v7_startTransition: true,
+  v7_relativeSplatPath: true,
+} as const;
+
 describe("ProtectedRoute", () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -65,7 +70,7 @@ describe("ProtectedRoute", () => {
       root.render(
         React.createElement(
           MemoryRouter,
-          { initialEntries: ["/profile"] },
+          { initialEntries: ["/profile"], future: routerFuture },
           React.createElement(
             Routes,
             null,
@@ -101,7 +106,7 @@ describe("ProtectedRoute", () => {
       root.render(
         React.createElement(
           MemoryRouter,
-          { initialEntries: ["/investor-profile"] },
+          { initialEntries: ["/investor-profile"], future: routerFuture },
           React.createElement(
             Routes,
             null,

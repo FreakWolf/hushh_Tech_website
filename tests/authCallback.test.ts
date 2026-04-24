@@ -55,6 +55,11 @@ vi.mock("../src/auth/AuthSessionProvider", () => ({
 
 import AuthCallback from "../src/pages/AuthCallback";
 
+const routerFuture = {
+  v7_startTransition: true,
+  v7_relativeSplatPath: true,
+} as const;
+
 describe("AuthCallback", () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -117,6 +122,7 @@ describe("AuthCallback", () => {
             MemoryRouter,
             {
               initialEntries: ["/auth/callback?code=fresh-code&redirect=%2Fdelete-account"],
+              future: routerFuture,
             },
             React.createElement(AuthCallback)
           )
