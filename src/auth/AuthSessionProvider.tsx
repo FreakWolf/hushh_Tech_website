@@ -19,7 +19,6 @@ import {
   clearLegacyAuthStorage,
   clearSupabaseSession,
   getLocalSession,
-  getValidatedSession,
   parseAuthBroadcastEvent,
   startUnifiedOAuth,
   validateSessionCandidate,
@@ -54,6 +53,11 @@ export const AuthSessionProvider: React.FC<{
   const [snapshot, setSnapshot] =
     useState<AuthSessionSnapshot>(INITIAL_SNAPSHOT);
   const pendingSignedOutStateRef = useRef<PendingSignedOutState | null>(null);
+  const sessionValidationRunRef = useRef(0);
+
+  const cancelPendingSessionValidation = useCallback(() => {
+    sessionValidationRunRef.current += 1;
+  }, []);
 
   const applySnapshot = useCallback((nextSnapshot: AuthSessionSnapshot) => {
     setSnapshot((currentSnapshot) => {
@@ -96,6 +100,7 @@ export const AuthSessionProvider: React.FC<{
       reason: AuthSessionReason,
       broadcast = false
     ) => {
+      cancelPendingSessionValidation();
       pendingSignedOutStateRef.current = { status, reason };
       clearLegacyAuthStorage();
       await clearSupabaseSession(supabase);
@@ -110,22 +115,70 @@ export const AuthSessionProvider: React.FC<{
         reason,
       } satisfies AuthSessionSnapshot;
     },
-    [applyClearedState, supabase]
+    [applyClearedState, cancelPendingSessionValidation, supabase]
+  );
+
+  const validateSessionAuthoritatively = useCallback(
+    async (
+      session: AuthSessionSnapshot["session"],
+      mode: "foreground" | "background" = "foreground"
+    ) => {
+      if (!supabase || !session?.access_token || !session.user?.id) {
+        if (mode === "background") {
+          return null;
+        }
+
+        return clearLocalSession("anonymous", "signed_out");
+      }
+
+      const validationRun = sessionValidationRunRef.current + 1;
+      sessionValidationRunRef.current = validationRun;
+
+      const nextSnapshot = await validateSessionCandidate(supabase, session);
+      if (sessionValidationRunRef.current !== validationRun) {
+        return null;
+      }
+
+      if (nextSnapshot.status === "invalidated") {
+        return clearLocalSession(
+          "invalidated",
+          nextSnapshot.reason || "invalid_session"
+        );
+      }
+
+      applySnapshot(nextSnapshot);
+      return nextSnapshot;
+    },
+    [applySnapshot, clearLocalSession, supabase]
   );
 
   const revalidateSession = useCallback(async () => {
-    const nextSnapshot = await getValidatedSession(supabase);
+    const localSnapshot = await getLocalSession(supabase);
 
-    if (nextSnapshot.status === "invalidated") {
+    if (localSnapshot.status === "invalidated") {
       return clearLocalSession(
         "invalidated",
-        nextSnapshot.reason || "invalid_session"
+        localSnapshot.reason || "invalid_session"
       );
     }
 
-    applySnapshot(nextSnapshot);
-    return nextSnapshot;
-  }, [applySnapshot, clearLocalSession, supabase]);
+    if (localSnapshot.status !== "authenticated" || !localSnapshot.session) {
+      cancelPendingSessionValidation();
+      applySnapshot(localSnapshot);
+      return localSnapshot;
+    }
+
+    return (
+      (await validateSessionAuthoritatively(localSnapshot.session)) ||
+      localSnapshot
+    );
+  }, [
+    applySnapshot,
+    cancelPendingSessionValidation,
+    clearLocalSession,
+    supabase,
+    validateSessionAuthoritatively,
+  ]);
 
   // Boot: Instantly resolve from localStorage (no network call).
   // This eliminates the 'booting' state almost immediately.
@@ -134,9 +187,16 @@ export const AuthSessionProvider: React.FC<{
     const bootFromLocalStorage = async () => {
       const localSnapshot = await getLocalSession(supabase);
       applySnapshot(localSnapshot);
+
+      if (localSnapshot.status === "authenticated" && localSnapshot.session) {
+        void validateSessionAuthoritatively(
+          localSnapshot.session,
+          "background"
+        );
+      }
     };
     void bootFromLocalStorage();
-  }, [applySnapshot, supabase]);
+  }, [applySnapshot, supabase, validateSessionAuthoritatively]);
 
   useEffect(() => {
     if (!supabase) {
@@ -152,6 +212,7 @@ export const AuthSessionProvider: React.FC<{
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (event, nextSession) => {
       if (event === "SIGNED_OUT" || !nextSession) {
+        cancelPendingSessionValidation();
         const pendingState = pendingSignedOutStateRef.current;
         pendingSignedOutStateRef.current = null;
 
@@ -174,7 +235,10 @@ export const AuthSessionProvider: React.FC<{
           session: nextSession,
           user: nextSession.user,
         });
+
+        void validateSessionAuthoritatively(nextSession, "background");
       } else {
+        cancelPendingSessionValidation();
         applySnapshot({
           status: "anonymous",
           session: null,
@@ -236,12 +300,19 @@ export const AuthSessionProvider: React.FC<{
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
+      cancelPendingSessionValidation();
       subscription.unsubscribe();
       window.removeEventListener("focus", handleWindowFocus);
       window.removeEventListener("storage", handleStorage);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [applySnapshot, clearLocalSession, supabase]);
+  }, [
+    applySnapshot,
+    cancelPendingSessionValidation,
+    clearLocalSession,
+    supabase,
+    validateSessionAuthoritatively,
+  ]);
 
   const startOAuth = useCallback(
     async (provider: OAuthProvider) => startUnifiedOAuth(provider, supabase),
